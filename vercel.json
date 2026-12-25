@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "routes": [
+    { "src": "/api/collect", "dest": "/api/collect.js" },
+    { "src": "/api/victims", "dest": "/api/victims.js" },
+    { "src": "/api/stats", "dest": "/api/stats.js" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/dist/index.html" }
+  ]
+}
