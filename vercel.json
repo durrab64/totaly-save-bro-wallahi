@@ -1,6 +1,7 @@
 {
   "version": 2,
   "routes": [
+    { "src": "/api/consent", "dest": "/api/consent.js" },
     { "src": "/api/collect", "dest": "/api/collect.js" },
     { "src": "/api/victims", "dest": "/api/victims.js" },
     { "src": "/api/stats", "dest": "/api/stats.js" },

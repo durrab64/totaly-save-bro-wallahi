@@ -13,6 +13,13 @@ export default function App() {
     setPhase('loading')
 
     try {
+      const consentRes = await fetch('/api/consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ consent: true }),
+      })
+      if (!consentRes.ok) throw new Error('Consent could not be verified')
+
       // Step 1: Get IP data from public APIs (client-side attempt first)
       let raw
       try {

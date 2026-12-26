@@ -4,20 +4,75 @@ import './AdminPage.css'
 export default function AdminPage({ onGoBack }) {
   const [victims, setVictims] = useState([])
   const [stats, setStats] = useState({ total: 0, today: 0 })
-  const [loading, setLoading] = useState(true)
+  const [adminInput, setAdminInput] = useState('')
+  const [adminSecret, setAdminSecret] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [nextCursor, setNextCursor] = useState(null)
+  const [cursorStack, setCursorStack] = useState([null])
 
   useEffect(() => {
     fetch('/api/stats')
       .then(r => r.json())
       .then(data => setStats(data))
       .catch(() => {})
-
-    fetch('/api/victims')
-      .then(r => r.json())
-      .then(data => setVictims(data.victims || []))
-      .catch(() => setVictims([]))
-      .finally(() => setLoading(false))
   }, [])
+
+  const loadVictims = async (secret, cursor) => {
+    setLoading(true)
+    setError('')
+    try {
+      const params = new URLSearchParams({ limit: '50' })
+      if (cursor) params.set('cursor', cursor)
+      const response = await fetch(`/api/victims?${params}`, {
+        headers: { Authorization: `Bearer ${secret}` },
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        setError(data.error || 'Unable to load archived records')
+        setVictims([])
+        return
+      }
+      setVictims(data.victims || [])
+      setNextCursor(data.nextCursor || null)
+    } catch {
+      setError('Unable to connect to the archives')
+      setVictims([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleLogin = (event) => {
+    event.preventDefault()
+    const secret = adminInput.trim()
+    if (!secret) return
+    setAdminSecret(secret)
+    setCursorStack([null])
+    loadVictims(secret, null)
+  }
+
+  const handleNextPage = () => {
+    if (!nextCursor) return
+    setCursorStack([...cursorStack, nextCursor])
+    loadVictims(adminSecret, nextCursor)
+  }
+
+  const handlePreviousPage = () => {
+    if (cursorStack.length < 2) return
+    const previousStack = cursorStack.slice(0, -1)
+    setCursorStack(previousStack)
+    loadVictims(adminSecret, previousStack[previousStack.length - 1])
+  }
+
+  const handleSignOut = () => {
+    setAdminInput('')
+    setAdminSecret('')
+    setVictims([])
+    setNextCursor(null)
+    setCursorStack([null])
+    setError('')
+  }
 
   if (loading) {
     return (
@@ -49,6 +104,21 @@ export default function AdminPage({ onGoBack }) {
           <div className="stat-label">Captured Today</div>
         </div>
       </div>
+
+      <form className="admin-auth-form" onSubmit={handleLogin}>
+        <label htmlFor="admin-secret">Administrative secret</label>
+        <input
+          id="admin-secret"
+          type="password"
+          autoComplete="current-password"
+          value={adminInput}
+          onChange={event => setAdminInput(event.target.value)}
+          required
+        />
+        <button type="submit">Load archives</button>
+        {adminSecret && <button type="button" onClick={handleSignOut}>Sign out</button>}
+      </form>
+      {error && <p className="admin-error" role="alert">{error}</p>}
 
       <div className="admin-table-wrap">
         <table className="admin-table">
@@ -86,6 +156,14 @@ export default function AdminPage({ onGoBack }) {
             )}
           </tbody>
         </table>
+      </div>
+      <div className="admin-pagination">
+        <button type="button" onClick={handlePreviousPage} disabled={!adminSecret || cursorStack.length < 2 || loading}>
+          Previous
+        </button>
+        <button type="button" onClick={handleNextPage} disabled={!adminSecret || !nextCursor || loading}>
+          Next
+        </button>
       </div>
     </div>
   )

@@ -3,6 +3,15 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 
+if (typeof process.loadEnvFile === 'function') {
+  const localEnvFile = path.join(__dirname, '.env.local');
+  if (fs.existsSync(localEnvFile)) {
+    process.loadEnvFile(localEnvFile);
+  }
+}
+
+const { consentCookie, createConsentToken, getAdminSecret, hasValidConsent, isAdminAuthorized } = require('./api/security');
+
 const app = express();
 const PORT = process.env.PORT || 5001;
 const DB_FILE = path.join(__dirname, 'soul_society.json');
@@ -36,6 +45,26 @@ loadDb();
 app.use(cors());
 app.use(express.json());
 
+app.post('/api/consent', (req, res) => {
+  if (!req.body || req.body.consent !== true) {
+    res.status(400).json({ success: false, error: 'Explicit consent is required' });
+    return;
+  }
+
+  let token;
+  try {
+    token = createConsentToken(getAdminSecret());
+  } catch (err) {
+    console.error('Consent configuration failed:', err.message);
+    res.status(503).json({ success: false, error: 'Consent service is not configured' });
+    return;
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Set-Cookie', consentCookie(req, token));
+  res.status(204).end();
+});
+
 /**
  * POST /api/collect
  * Receives victim data from the frontend, enriches it server-side,
@@ -43,6 +72,14 @@ app.use(express.json());
  */
 app.post('/api/collect', (req, res) => {
   try {
+    if (!hasValidConsent(req)) {
+      res.status(400).json({
+        success: false,
+        error: 'Consent required. Accept the consent prompt before submitting.',
+      });
+      return;
+    }
+
     // Get real client IP from headers (more accurate than client-side)
     const clientIp =
       req.headers['x-forwarded-for'] ||
@@ -107,12 +144,59 @@ app.post('/api/collect', (req, res) => {
  * Admin endpoint to view all captured souls.
  */
 app.get('/api/victims', (req, res) => {
+  let adminSecret;
   try {
-    const rows = [...db.victims].sort(
-      (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
-    );
-    res.json({ success: true, count: rows.length, victims: rows });
+    adminSecret = getAdminSecret();
   } catch (err) {
+    console.error('Admin authentication configuration failed:', err.message);
+    res.status(503).json({ success: false, error: 'Administrative access is not configured' });
+    return;
+  }
+
+  if (!isAdminAuthorized(req, adminSecret)) {
+    res.status(401).json({ success: false, error: 'Unauthorized' });
+    return;
+  }
+
+  try {
+    const rawLimit = req.query.limit;
+    const limit = rawLimit === undefined ? 50 : Number(rawLimit);
+    const cursor = req.query.cursor;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      res.status(400).json({ success: false, error: 'Limit must be an integer between 1 and 100' });
+      return;
+    }
+
+    const rows = [...db.victims].sort((a, b) => {
+      const timestampOrder = new Date(b.timestamp) - new Date(a.timestamp);
+      return timestampOrder || b.id - a.id;
+    });
+    let startIndex = 0;
+    if (cursor !== undefined) {
+      if (typeof cursor !== 'string' || !/^\d+$/.test(cursor)) {
+        res.status(400).json({ success: false, error: 'Invalid pagination cursor' });
+        return;
+      }
+      const cursorIndex = rows.findIndex((victim) => String(victim.id) === cursor);
+      if (cursorIndex < 0) {
+        res.status(400).json({ success: false, error: 'Pagination cursor was not found' });
+        return;
+      }
+      startIndex = cursorIndex + 1;
+    }
+
+    const pageRows = rows.slice(startIndex, startIndex + limit + 1);
+    const hasMore = pageRows.length > limit;
+    const victims = pageRows.slice(0, limit);
+    res.json({
+      success: true,
+      count: victims.length,
+      victims,
+      hasMore,
+      nextCursor: hasMore ? String(victims[victims.length - 1].id) : null,
+    });
+  } catch (err) {
+    console.error('Query error:', err.message);
     res.status(500).json({ success: false, error: 'Database query failed' });
   }
 });
