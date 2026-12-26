@@ -275,6 +275,57 @@
   50% { opacity: 0.3; }
 }
 
+/* Soul Location Pinpoint — secondary section under the Reiatsu profile */
+.map-section {
+  margin-bottom: 2rem;
+  padding: 1rem;
+  border: 1px solid rgba(180, 90, 255, 0.3);
+  border-radius: 20px;
+  background: rgba(20, 10, 30, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 0 28px rgba(180, 90, 255, 0.1),
+    inset 0 0 30px rgba(180, 90, 255, 0.04);
+  animation: mapFadeIn 0.8s ease both 1.4s;
+}
+
+.map-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0 0.35rem;
+}
+
+.map-heading {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #d8a8ff;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+
+.map-badge {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 1.2px;
+  color: #b090ff;
+  border: 1px solid rgba(180, 90, 255, 0.35);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@keyframes mapFadeIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* Footer */
 .reveal-footer {
   text-align: center;

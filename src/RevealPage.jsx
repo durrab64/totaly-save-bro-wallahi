@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Mascot from './Mascot'
+import LocationMap from './LocationMap'
 import './RevealPage.css'
 
 /**
@@ -78,6 +79,12 @@ export default function RevealPage({ data, onGoBack }) {
       note: '',
     },
   ]
+
+  const hasCoordinates =
+    data?.latitude !== 'N/A' &&
+    data?.longitude !== 'N/A' &&
+    Number.isFinite(parseFloat(data?.latitude)) &&
+    Number.isFinite(parseFloat(data?.longitude))
 
   useEffect(() => {
     // Staggered reveal of profile fields
@@ -160,6 +167,17 @@ export default function RevealPage({ data, onGoBack }) {
             })}
           </div>
         </section>
+
+        {/* Soul location pinpoint — kept below the profile so the reveal stays the focus */}
+        {hasCoordinates && (
+          <section className="map-section" aria-label="Soul location pinpoint map">
+            <div className="map-section-head">
+              <h2 className="map-heading">SOUL LOCATION PINPOINT</h2>
+              <span className="map-badge">Approximate · Not GPS</span>
+            </div>
+            <LocationMap lat={data.latitude} lon={data.longitude} />
+          </section>
+        )}
 
         <footer className="reveal-footer">
           <button className="reveal-btn" onClick={onGoBack}>
