@@ -71,17 +71,6 @@ export default function LandingPage({ onButtonClick }) {
             />
           </div>
 
-          {/* Consent disclosure (clicking the button is the consent action) */}
-          <div className="consent-box">
-            <p className="consent-text">
-              By clicking the button below, you consent to your anonymized
-              spiritual signature (IP, city, region, country, approximate
-              coordinates, timezone, ISP) and any voluntarily provided name
-              being logged by the Gotei 13 Central Archives. Location is
-              approximate IP-based geolocation, not GPS.
-            </p>
-          </div>
-
           <button
             className={`surprise-btn ${pressed ? 'pressed' : ''}`}
             onClick={handleClick}

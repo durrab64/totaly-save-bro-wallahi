@@ -131,25 +131,6 @@
   text-transform: uppercase;
 }
 
-/* ─── Consent ───────────────────────────────────────── */
-.consent-box {
-  margin: 1.5rem 0;
-  padding: 1rem;
-  background: rgba(180, 90, 255, 0.08);
-  border: 1px solid rgba(180, 90, 255, 0.3);
-  border-radius: 10px;
-  text-align: left;
-}
-
-.consent-text {
-  margin: 0;
-  font-family: 'Nunito', sans-serif;
-  font-size: 0.78rem;
-  color: #cccccc;
-  line-height: 1.55;
-  text-align: left;
-}
-
 /* ─── Soul Name Input ───────────────────────────────── */
 .name-input-box {
   margin: 1.5rem 0;
@@ -266,5 +247,4 @@
   .landing-title { font-size: 1.8rem; letter-spacing: 2px; }
   .surprise-btn { font-size: 1.1rem; padding: 1.2rem 1.5rem; }
   .name-input { max-width: 260px; }
-  .consent-text { font-size: 0.72rem; }
 }
