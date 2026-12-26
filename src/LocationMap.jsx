@@ -60,14 +60,15 @@ export default function LocationMap({ lat, lon }) {
       doubleClickZoom: false,
     })
 
-    // CartoDB Dark Matter — perfectly sinister
+    // OpenStreetMap standard tiles — free, no API key required
     L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      { subdomains: 'abcd', maxZoom: 19 }
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {
+        subdomains: 'abcd',
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors',
+      }
     ).addTo(map)
-
-    L.control.attribution({ prefix: false })
-      .addTo(map)
 
     mapRef.current = map
 

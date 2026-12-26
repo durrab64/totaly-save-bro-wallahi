@@ -209,34 +209,8 @@
   line-height: 1.5;
 }
 
-/* ─── Privacy Consent ───────────────────────────────── */
-.consent-box {
-  margin: 1.5rem 0;
-  padding: 1rem;
-  background: rgba(220, 40, 40, 0.08);
-  border: 1px solid rgba(220, 40, 40, 0.3);
-  border-radius: 10px;
-  text-align: left;
-}
-
-.consent-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: #cccccc;
-  line-height: 1.5;
-}
-
-.consent-label input {
-  margin-top: 0.15rem;
-  accent-color: #ff2d2d;
-}
-
 /* ─── Responsive ────────────────────────────────────── */
 @media (max-width: 600px) {
   .landing-title { font-size: 2rem; letter-spacing: 2px; }
   .generate-btn { font-size: 1.1rem; padding: 1rem 1.2rem; }
-  .consent-label { font-size: 0.75rem; }
 }

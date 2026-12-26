@@ -5,12 +5,8 @@ const FLOATING_SOULS = ['⚔️', '👻', '⚡', '💀', '⚔️', '👻', '✨'
 
 export default function LandingPage({ onButtonClick }) {
   const [pressed, setPressed] = useState(false)
-  const [consent, setConsent] = useState(false)
 
   const handleClick = () => {
-    if (!consent) {
-      return
-    }
     setPressed(true)
     setTimeout(onButtonClick, 200)
   }
@@ -55,22 +51,10 @@ export default function LandingPage({ onButtonClick }) {
             <span className="badge">⚡ Instant</span>
           </div>
 
-          {/* Privacy consent */}
-          <div className="consent-box">
-            <label className="consent-label">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              I consent to my anonymized spiritual signature (IP, city, region, country, timezone, ISP) being logged by the Gotei 13 Central Archives.
-            </label>
-          </div>
-
           <button
             className={`generate-btn ${pressed ? 'pressed' : ''}`}
             onClick={handleClick}
-            disabled={pressed || !consent}
+            disabled={pressed}
           >
             <span className="btn-icon">⚔️</span>
             Click this button to generate your Soul Reaper!
