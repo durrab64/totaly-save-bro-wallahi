@@ -3,16 +3,16 @@ import './SurveillancePage.css'
 import LocationMap from './LocationMap'
 
 const FIELD_LABELS = [
-  { key: 'name',           label: 'SOUL NAME (FULL NAME)',       icon: '📜' },
-  { key: 'ip',           label: 'REIATSU SIGNATURE (IP)',       icon: '🌐' },
-  { key: 'city',         label: 'SEIREITEI DISTRICT (CITY)',    icon: '🏙️' },
-  { key: 'region',       label: 'RUKONGAI REGION',              icon: '📍' },
-  { key: 'country_name', label: 'WORLD OF THE LIVING',          icon: '🗺️' },
-  { key: 'latitude',     label: 'SENKAIMON LATITUDE',           icon: '📡' },
-  { key: 'longitude',    label: 'SENKAIMON LONGITUDE',          icon: '📡' },
-  { key: 'postal',       label: 'SPIRIT POSTAL CODE',           icon: '📬' },
-  { key: 'timezone',     label: 'DANGAI TIME ZONE',             icon: '🕐' },
-  { key: 'org',          label: 'SQUAD / DIVISION AFFILIATION', icon: '🔌' },
+  { key: 'name',      label: 'SOUL NAME (FULL NAME)',       icon: '📜' },
+  { key: 'ip',        label: 'REIATSU SIGNATURE (IP)',      icon: '🌐' },
+  { key: 'city',      label: 'SEIREITEI DISTRICT (CITY)',   icon: '🏙️' },
+  { key: 'region',    label: 'RUKONGAI REGION',             icon: '📍' },
+  { key: 'country',   label: 'WORLD OF THE LIVING',         icon: '🗺️' },
+  { key: 'latitude',  label: 'SENKAIMON LATITUDE',          icon: '📡' },
+  { key: 'longitude', label: 'SENKAIMON LONGITUDE',         icon: '📡' },
+  { key: 'postal',    label: 'SPIRIT POSTAL CODE',          icon: '📬' },
+  { key: 'timezone',  label: 'DANGAI TIME ZONE',            icon: '🕐' },
+  { key: 'org',       label: 'SQUAD / DIVISION AFFILIATION', icon: '🔌' },
 ]
 
 export default function SurveillancePage({ data, stored, storedId, onGoToAdmin }) {

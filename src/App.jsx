@@ -2,9 +2,10 @@ import { useState } from 'react'
 import LandingPage from './LandingPage'
 import SurveillancePage from './SurveillancePage'
 import AdminPage from './AdminPage'
+import RevealPage from './RevealPage'
 
 export default function App() {
-  const [phase, setPhase] = useState('landing') // 'landing' | 'loading' | 'busted' | 'admin'
+  const [phase, setPhase] = useState('landing') // 'landing' | 'loading' | 'busted' | 'reveal' | 'admin'
   const [ipData, setIpData] = useState(null)
   const [stored, setStored] = useState(false)
   const [storedId, setStoredId] = useState(null)
@@ -91,11 +92,12 @@ export default function App() {
       })
     }
 
-    setTimeout(() => setPhase('busted'), 1200)
+    setTimeout(() => setPhase('reveal'), 1200)
   }
 
   if (phase === 'landing') return <LandingPage onButtonClick={handleButtonClick} />
   if (phase === 'loading') return <LoadingScreen />
+  if (phase === 'reveal') return <RevealPage data={ipData} onGoBack={() => setPhase('landing')} />
   if (phase === 'admin') return <AdminPage onGoBack={() => setPhase('landing')} />
   return <SurveillancePage data={ipData} stored={stored} storedId={storedId} onGoToAdmin={() => setPhase('admin')} />
 }
@@ -112,9 +114,9 @@ function LoadingScreen() {
       gap: '1.5rem',
       fontFamily: "'Rajdhani', sans-serif",
     }}>
-      <div style={{ fontSize: '4rem', animation: 'spin 0.6s linear infinite', color: '#ff2d2d' }}>⚔️</div>
+      <div style={{ fontSize: '4rem', animation: 'spin 0.6s linear infinite', color: '#d8a8ff' }}>⚔️</div>
       <p style={{ fontSize: '1.4rem', color: '#ff6b6b', fontWeight: 600, letterSpacing: '2px' }}>
-        SUMMONING YOUR SOUL REAPER...
+        CAPTURING YOUR SOUL...
       </p>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

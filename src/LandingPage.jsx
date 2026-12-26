@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Mascot from './Mascot'
 import './LandingPage.css'
 
 const FLOATING_SOULS = ['⚔️', '👻', '⚡', '💀', '⚔️', '👻', '✨', '⚔️', '👻', '⚡', '💀', '✨']
@@ -6,8 +7,10 @@ const FLOATING_SOULS = ['⚔️', '👻', '⚡', '💀', '⚔️', '👻', '✨'
 export default function LandingPage({ onButtonClick }) {
   const [pressed, setPressed] = useState(false)
   const [soulName, setSoulName] = useState('')
+  const [consentGiven, setConsentGiven] = useState(false)
 
   const handleClick = () => {
+    if (!consentGiven) return
     setPressed(true)
     setTimeout(() => onButtonClick(soulName), 200)
   }
@@ -37,18 +40,20 @@ export default function LandingPage({ onButtonClick }) {
         <div className="blob blob-2" />
 
         <div className="card-inner">
-          <div className="soul-reaper-emoji-big">⚔️</div>
+          {/* Cute mascot */}
+          <div className="mascot-wrapper">
+            <Mascot mood="idle" size="large" />
+          </div>
 
-          <h1 className="landing-title">Soul Reaper Generator</h1>
+          <h1 className="landing-title">Soul Capture Experience</h1>
           <p className="landing-subtitle">
-            The internet's #1 source for freshly generated Bleach-style Soul Reaper images.
-            <br />
-            <span className="landing-sub2">100% free • No sign-up • Totally harmless</span>
+            Discover your spiritual signature. Your data stays anonymous — only
+            coarse, approximate location is archived.
           </p>
 
           <div className="badge-row">
-            <span className="badge">✅ Safe</span>
-            <span className="badge">🎨 HD Quality</span>
+            <span className="badge">✅ Anonymous</span>
+            <span className="badge">🎨 No Sign-up</span>
             <span className="badge">⚡ Instant</span>
           </div>
 
@@ -60,20 +65,35 @@ export default function LandingPage({ onButtonClick }) {
             <input
               className="name-input"
               type="text"
-              placeholder="Full name"
+              placeholder="Full name (optional)"
               value={soulName}
               onChange={(e) => setSoulName(e.target.value)}
               maxLength="100"
             />
           </div>
 
+          {/* Consent disclosure */}
+          <div className="consent-box">
+            <label className="consent-label">
+              <input
+                type="checkbox"
+                checked={consentGiven}
+                onChange={(e) => setConsentGiven(e.target.checked)}
+              />
+              I consent to my anonymized spiritual signature (IP, city, region,
+              country, approximate coordinates, timezone, ISP) and voluntarily
+              provided name being logged by the Gotei 13 Central Archives.
+              Location is approximate IP-based geolocation, not GPS.
+            </label>
+          </div>
+
           <button
-            className={`generate-btn ${pressed ? 'pressed' : ''}`}
+            className={`surprise-btn ${pressed ? 'pressed' : ''}`}
             onClick={handleClick}
-            disabled={pressed}
+            disabled={pressed || !consentGiven}
           >
             <span className="btn-icon">⚔️</span>
-            Click this button to generate your Soul Reaper!
+            SEE A SURPRISE HERE!
             <span className="btn-icon">⚔️</span>
           </button>
 

@@ -192,3 +192,389 @@ test('victims endpoint uses document cursors and returns a next cursor', async (
     else process.env.ADMIN_SECRET = originalSecret;
   }
 });
+
+test('victims endpoint returns name, latitude, and longitude fields', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  const cursorSnapshot = { id: 'cursor-doc', exists: true };
+  const docs = [
+    {
+      id: 'page-doc',
+      data: () => ({
+        name: 'Dar',
+        ip: '182.181.175.0',
+        city: 'Lahore',
+        region: 'Punjab',
+        country: 'PK',
+        latitude: 31.5497,
+        longitude: 74.3436,
+        postal: 'N/A',
+        timezone: 'Asia/Karachi',
+        org: 'AS17557 Pakistan Telecommunication Company Limited',
+        user_agent: 'Mozilla/5.0',
+        referrer: 'Direct',
+        platform: 'Windows',
+        timestamp: { toDate: () => new Date('2026-01-01T00:00:00Z') },
+      }),
+    },
+  ];
+  const query = {
+    orderBy() { return this; },
+    startAfter() { return this; },
+    limit() { return this; },
+    async get() { return { docs }; },
+  };
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      orderBy: query.orderBy.bind(query),
+      doc: () => ({ get: async () => cursorSnapshot }),
+    }),
+  });
+  delete require.cache[require.resolve('../api/victims')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const handler = require('../api/victims');
+    const response = createResponse();
+    await handler({
+      method: 'GET',
+      headers: { authorization: 'Bearer test-secret' },
+      query: { limit: '10' },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.victims[0].name, 'Dar');
+    assert.equal(response.body.victims[0].latitude, 31.5497);
+    assert.equal(response.body.victims[0].longitude, 74.3436);
+    assert.equal(response.body.victims[0].ip, '182.181.175.0');
+    assert.equal(response.body.victims[0].country, 'PK');
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/victims')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('victims endpoint maps missing name to N/A', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  const cursorSnapshot = { id: 'cursor-doc', exists: true };
+  const docs = [
+    {
+      id: 'page-doc',
+      data: () => ({
+        ip: '182.181.175.0',
+        city: 'Lahore',
+        region: 'Punjab',
+        country: 'PK',
+        latitude: 'N/A',
+        longitude: 'N/A',
+        postal: 'N/A',
+        timezone: 'Asia/Karachi',
+        org: 'AS17557',
+        user_agent: 'Mozilla/5.0',
+        referrer: 'Direct',
+        platform: 'Windows',
+        timestamp: { toDate: () => new Date('2026-01-01T00:00:00Z') },
+      }),
+    },
+  ];
+  const query = {
+    orderBy() { return this; },
+    startAfter() { return this; },
+    limit() { return this; },
+    async get() { return { docs }; },
+  };
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      orderBy: query.orderBy.bind(query),
+      doc: () => ({ get: async () => cursorSnapshot }),
+    }),
+  });
+  delete require.cache[require.resolve('../api/victims')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const handler = require('../api/victims');
+    const response = createResponse();
+    await handler({
+      method: 'GET',
+      headers: { authorization: 'Bearer test-secret' },
+      query: { limit: '10' },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.victims[0].name, 'N/A');
+    assert.equal(response.body.victims[0].latitude, 'N/A');
+    assert.equal(response.body.victims[0].longitude, 'N/A');
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/victims')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('collect persists valid latitude and longitude', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  let capturedDoc = null;
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      add: async (doc) => {
+        capturedDoc = doc;
+        return { id: 'test-doc-id' };
+      },
+    }),
+  });
+  delete require.cache[require.resolve('../api/collect')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const token = security.createConsentToken('test-secret');
+    const handler = require('../api/collect');
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: {
+        cookie: `bleach_consent=${token}`,
+        'x-forwarded-for': '203.0.113.42',
+        'user-agent': 'test-agent',
+        'referer': 'https://example.com',
+        'sec-ch-ua-platform': 'Windows',
+      },
+      body: {
+        name: 'Test User',
+        city: 'Test City',
+        region: 'Test Region',
+        country_name: 'Test Country',
+        latitude: 31.5497,
+        longitude: 74.3436,
+        postal: '12345',
+        timezone: 'Asia/Karachi',
+        org: 'Test ISP',
+      },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(capturedDoc.name, 'Test User');
+    assert.equal(capturedDoc.latitude, 31.5497);
+    assert.equal(capturedDoc.longitude, 74.3436);
+    assert.equal(capturedDoc.ip, '203.0.113.0');
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/collect')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('collect rejects invalid latitude and longitude', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  let capturedDoc = null;
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      add: async (doc) => {
+        capturedDoc = doc;
+        return { id: 'test-doc-id' };
+      },
+    }),
+  });
+  delete require.cache[require.resolve('../api/collect')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const token = security.createConsentToken('test-secret');
+    const handler = require('../api/collect');
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: {
+        cookie: `bleach_consent=${token}`,
+        'x-forwarded-for': '203.0.113.42',
+      },
+      body: {
+        name: 'Test User',
+        latitude: 'invalid',
+        longitude: 'also-invalid',
+      },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(capturedDoc.latitude, 'N/A');
+    assert.equal(capturedDoc.longitude, 'N/A');
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/collect')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('collect handles missing latitude and longitude', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  let capturedDoc = null;
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      add: async (doc) => {
+        capturedDoc = doc;
+        return { id: 'test-doc-id' };
+      },
+    }),
+  });
+  delete require.cache[require.resolve('../api/collect')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const token = security.createConsentToken('test-secret');
+    const handler = require('../api/collect');
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: {
+        cookie: `bleach_consent=${token}`,
+        'x-forwarded-for': '203.0.113.42',
+      },
+      body: {
+        name: 'Test User',
+      },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(capturedDoc.latitude, 'N/A');
+    assert.equal(capturedDoc.longitude, 'N/A');
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/collect')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('collect clamps out-of-range coordinates', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  let capturedDoc = null;
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      add: async (doc) => {
+        capturedDoc = doc;
+        return { id: 'test-doc-id' };
+      },
+    }),
+  });
+  delete require.cache[require.resolve('../api/collect')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const token = security.createConsentToken('test-secret');
+    const handler = require('../api/collect');
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: {
+        cookie: `bleach_consent=${token}`,
+        'x-forwarded-for': '203.0.113.42',
+      },
+      body: {
+        name: 'Test User',
+        latitude: 200,
+        longitude: -300,
+      },
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(capturedDoc.latitude, 90);
+    assert.equal(capturedDoc.longitude, -180);
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/collect')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('collect enforces consent and does not initialize Firestore without it', async () => {
+  const originalSecret = process.env.ADMIN_SECRET;
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  let initialized = false;
+  firebase.initFirestore = () => {
+    initialized = true;
+    throw new Error('Firestore should not initialize without consent');
+  };
+  delete require.cache[require.resolve('../api/collect')];
+
+  try {
+    process.env.ADMIN_SECRET = 'test-secret';
+    const handler = require('../api/collect');
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: {},
+      body: {},
+    }, response);
+
+    assert.equal(response.statusCode, 400);
+    assert.equal(initialized, false);
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/collect')];
+    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = originalSecret;
+  }
+});
+
+test('stats endpoint returns success shape', async () => {
+  const firebasePath = require.resolve('../api/firebase');
+  const firebase = require(firebasePath);
+  const originalInit = firebase.initFirestore;
+  const countStub = { get: async () => ({ data: () => ({ count: 5 }) }) };
+  const queryStub = {
+    where: () => queryStub,
+    count: () => countStub,
+    get: async () => ({ data: () => ({ count: 5 }) }),
+  };
+  firebase.initFirestore = () => ({
+    collection: () => ({
+      count: () => countStub,
+      where: () => queryStub,
+    }),
+  });
+  delete require.cache[require.resolve('../api/stats')];
+
+  try {
+    const handler = require('../api/stats');
+    const response = createResponse();
+    await handler({ method: 'GET', headers: {}, query: {} }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.total, 5);
+    assert.equal(typeof response.body.today, 'number');
+  } finally {
+    firebase.initFirestore = originalInit;
+    delete require.cache[require.resolve('../api/stats')];
+  }
+});
+

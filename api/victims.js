@@ -73,10 +73,13 @@ module.exports = async (req, res) => {
       const data = doc.data();
       return {
         id: doc.id,
+        name: data.name || 'N/A',
         ip: data.ip || 'N/A',
         city: data.city || 'N/A',
         region: data.region || 'N/A',
         country: data.country || 'N/A',
+        latitude: data.latitude !== undefined && data.latitude !== null ? data.latitude : 'N/A',
+        longitude: data.longitude !== undefined && data.longitude !== null ? data.longitude : 'N/A',
         postal: data.postal || 'N/A',
         timezone: data.timezone || 'N/A',
         org: data.org || 'N/A',

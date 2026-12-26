@@ -1,0 +1,292 @@
+/* ─── Mascot ─────────────────────────────────────────── */
+.mascot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: mascotFloat 4s ease-in-out infinite;
+}
+
+.mascot.aura-ring {
+  position: absolute;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.mascot-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aura-inner {
+  width: 60%;
+  height: 60%;
+  border-color: rgba(180, 90, 255, 0.35);
+  animation: auraSpin 3s linear infinite;
+}
+
+.aura-outer {
+  width: 100%;
+  height: 100%;
+  border-color: rgba(220, 45, 45, 0.25);
+  animation: auraSpin 5s linear infinite reverse;
+}
+
+.mascot-head {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+.hair-spike {
+  position: absolute;
+  background: #1a1a1a;
+  border: 2px solid #333;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+}
+
+.hair-1 { top: -12px; left: 8px; width: 22px; height: 28px; transform: rotate(-15deg); }
+.hair-2 { top: -18px; left: 30px; width: 26px; height: 32px; transform: rotate(-5deg); }
+.hair-3 { top: -12px; left: 56px; width: 24px; height: 30px; transform: rotate(10deg); }
+.hair-4 { top: -6px; left: 78px; width: 20px; height: 26px; transform: rotate(20deg); }
+.hair-5 { top: 4px; left: 96px; width: 16px; height: 22px; transform: rotate(30deg); }
+
+.mascot-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #f5e6d3 0%, #e8cfa3 100%);
+  border: 2px solid #8b4a1a;
+  border-radius: 45% 45% 42% 42% / 48% 48% 40% 40%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.eye {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  border: 2px solid #333;
+  border-radius: 50%;
+  top: 40%;
+}
+
+.eye-left { left: 30%; }
+.eye-right { right: 30%; }
+
+.pupil {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #4a1a4a;
+  border-radius: 50%;
+  top: 4px;
+  left: 4px;
+  animation: lookAround 4s ease-in-out infinite;
+}
+
+.eye-shine {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ffffff;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  opacity: 0.9;
+}
+
+.mouth {
+  position: absolute;
+  bottom: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 6px;
+  background: #8b4a1a;
+  border-radius: 50%;
+}
+
+.blush {
+  position: absolute;
+  width: 14px;
+  height: 10px;
+  background: rgba(255, 105, 180, 0.6);
+  border-radius: 50%;
+  filter: blur(4px);
+  top: 55%;
+}
+
+.blush-left { left: 25%; }
+.blush-right { right: 25%; }
+
+.mascot-body {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 60%;
+  background: #2a0a2a;
+  border: 2px solid #4a1a4a;
+  border-radius: 0 0 14px 14px;
+  border-top: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4px;
+}
+
+.collar {
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 12px;
+  background: #ffd700;
+  border: 2px solid #b8860b;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+}
+
+.collar-left { left: 12px; transform: rotate(-15deg); }
+.collar-right { right: 12px; transform: rotate(15deg); }
+
+.sash {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40%;
+  height: 20px;
+  background: #8b0000;
+  border: 2px solid #4a0000;
+  border-radius: 10px;
+}
+
+.arm {
+  position: absolute;
+  top: 15%;
+  width: 16px;
+  height: 40px;
+  background: #f5e6d3;
+  border: 2px solid #8b4a1a;
+  border-radius: 8px;
+}
+
+.arm-left { left: -8px; transform: rotate(-20deg); }
+.arm-right { right: -8px; transform: rotate(20deg); }
+
+.mascot-bottom {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 40%;
+  background: #2a0a2a;
+  border: 2px solid #4a1a4a;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.pleat {
+  position: absolute;
+  bottom: 0;
+  width: 20%;
+  height: 100%;
+  background: #1a0a1a;
+  border: 2px solid #4a1a4a;
+}
+
+.pleat-1 { left: 0%; border-left: none; border-radius: 0 0 0 6px; }
+.pleat-2 { left: 20%; }
+.pleat-3 { left: 40%; }
+.pleat-4 { left: 60%; }
+.pleat-5 { left: 80%; border-right: none; border-radius: 0 0 6px 0; }
+
+.spirit-tail {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 80px;
+  background: linear-gradient(180deg, #8b0000, #4a1a4a);
+  border: 2px solid #4a1a4a;
+  border-radius: 50% 50% 20px 20px;
+  animation: tailWag 3s ease-in-out infinite;
+}
+
+/* ─── Size Variants ──────────────────────────────────── */
+.mascot-small {
+  font-size: 0.6;
+  width: 120px;
+  height: 160px;
+}
+
+.mascot-medium {
+  font-size: 1;
+  width: 200px;
+  height: 260px;
+}
+
+.mascot-large {
+  font-size: 1.4;
+  width: 280px;
+  height: 360px;
+}
+
+.mascot > * {
+  transform: scale(var(--mascot-scale, 1));
+}
+
+/* ─── Mood Variants ──────────────────────────────────── */
+.mascot-mood-idle .eye-shine { opacity: 0.9; }
+.mascot-mood-idle .pupil { top: 4px; left: 4px; }
+
+.mascot-mood-captured .eye-shine { opacity: 1; }
+.mascot-mood-captured .pupil {
+  top: 2px;
+  left: 6px;
+  animation: none;
+}
+.mascot-mood-captured .mouth {
+  background: #ff2d2d;
+  height: 4px;
+  width: 14px;
+  border-radius: 50%;
+}
+
+/* ─── Animations ─────────────────────────────────────── */
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes auraSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes lookAround {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(2px, -1px); }
+  50% { transform: translate(-1px, 2px); }
+  75% { transform: translate(1px, 1px); }
+}
+
+@keyframes tailWag {
+  0%, 100% { transform: translateX(-50%) rotate(-5deg); }
+  50% { transform: translateX(-50%) rotate(5deg); }
+}
