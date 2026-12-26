@@ -354,7 +354,7 @@ test('collect persists valid latitude and longitude', async () => {
         name: 'Test User',
         city: 'Test City',
         region: 'Test Region',
-        country_name: 'Test Country',
+        country: 'Test Country',
         latitude: 31.5497,
         longitude: 74.3436,
         postal: '12345',
@@ -366,6 +366,7 @@ test('collect persists valid latitude and longitude', async () => {
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.success, true);
     assert.equal(capturedDoc.name, 'Test User');
+    assert.equal(capturedDoc.country, 'Test Country');
     assert.equal(capturedDoc.latitude, 31.5497);
     assert.equal(capturedDoc.longitude, 74.3436);
     assert.equal(capturedDoc.ip, '203.0.113.0');

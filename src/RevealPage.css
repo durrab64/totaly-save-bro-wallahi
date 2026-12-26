@@ -207,7 +207,7 @@
 
 .profile-card {
   display: grid;
-  grid-template-columns: 2rem 1fr 1.5rem;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1.5fr);
   align-items: center;
   gap: 1rem;
   padding: 0.9rem 1rem;
@@ -241,6 +241,7 @@
   color: #d8a8ff;
   letter-spacing: 1.5px;
   text-transform: uppercase;
+  min-width: 0;
 }
 
 .card-value {
@@ -249,6 +250,8 @@
   color: #ffffff;
   text-align: right;
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card-value .card-note {

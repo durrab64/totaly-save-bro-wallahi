@@ -57,13 +57,15 @@ module.exports = async (req, res) => {
       name,
       city,
       region,
-      country_name: country,
+      country: submittedCountry,
+      country_name: legacyCountryName,
       latitude,
       longitude,
       postal,
       timezone,
       org,
     } = req.body;
+    const country = submittedCountry || legacyCountryName;
 
     // Use server-side IP from Vercel headers only. Do not trust client-submitted IP.
     // x-forwarded-for on Vercel is set by the platform edge, not spoofable by client.

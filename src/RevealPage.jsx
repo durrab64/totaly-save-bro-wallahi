@@ -8,7 +8,7 @@ import './RevealPage.css'
  * Displayed after the visitor explicitly opts in and clicks the
  * "SEE A SURPRISE HERE!" button on the landing page.
  *
- * Shows "YOUR SOUL HAS BEEN CAPTURED!" with the cute mascot reacting,
+ * Shows "YOUR SOUL HAS BEEN CAPTURED!" with chibi Ichigo reacting,
  * spiritual-energy animations, and an animated Reiatsu profile of the
  * visitor's information (approximate IP-based geolocation only).
  */
@@ -121,7 +121,7 @@ export default function RevealPage({ data, onGoBack }) {
           </p>
         </header>
 
-        {/* Mascot reacting */}
+        {/* Chibi Ichigo reacting */}
         <div className="mascot-wrapper">
           <Mascot mood="captured" size="large" />
         </div>

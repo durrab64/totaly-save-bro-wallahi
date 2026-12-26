@@ -7,10 +7,9 @@ const FLOATING_SOULS = ['⚔️', '👻', '⚡', '💀', '⚔️', '👻', '✨'
 export default function LandingPage({ onButtonClick }) {
   const [pressed, setPressed] = useState(false)
   const [soulName, setSoulName] = useState('')
-  const [consentGiven, setConsentGiven] = useState(false)
 
   const handleClick = () => {
-    if (!consentGiven) return
+    if (pressed) return
     setPressed(true)
     setTimeout(() => onButtonClick(soulName), 200)
   }
@@ -40,7 +39,7 @@ export default function LandingPage({ onButtonClick }) {
         <div className="blob blob-2" />
 
         <div className="card-inner">
-          {/* Cute mascot */}
+          {/* Chibi Ichigo mascot */}
           <div className="mascot-wrapper">
             <Mascot mood="idle" size="large" />
           </div>
@@ -52,7 +51,7 @@ export default function LandingPage({ onButtonClick }) {
           </p>
 
           <div className="badge-row">
-            <span className="badge">✅ Anonymous</span>
+            <span className="badge">🛡️ Anonymous</span>
             <span className="badge">🎨 No Sign-up</span>
             <span className="badge">⚡ Instant</span>
           </div>
@@ -72,25 +71,21 @@ export default function LandingPage({ onButtonClick }) {
             />
           </div>
 
-          {/* Consent disclosure */}
+          {/* Consent disclosure (clicking the button is the consent action) */}
           <div className="consent-box">
-            <label className="consent-label">
-              <input
-                type="checkbox"
-                checked={consentGiven}
-                onChange={(e) => setConsentGiven(e.target.checked)}
-              />
-              I consent to my anonymized spiritual signature (IP, city, region,
-              country, approximate coordinates, timezone, ISP) and voluntarily
-              provided name being logged by the Gotei 13 Central Archives.
-              Location is approximate IP-based geolocation, not GPS.
-            </label>
+            <p className="consent-text">
+              By clicking the button below, you consent to your anonymized
+              spiritual signature (IP, city, region, country, approximate
+              coordinates, timezone, ISP) and any voluntarily provided name
+              being logged by the Gotei 13 Central Archives. Location is
+              approximate IP-based geolocation, not GPS.
+            </p>
           </div>
 
           <button
             className={`surprise-btn ${pressed ? 'pressed' : ''}`}
             onClick={handleClick}
-            disabled={pressed || !consentGiven}
+            disabled={pressed}
           >
             <span className="btn-icon">⚔️</span>
             SEE A SURPRISE HERE!
