@@ -9,7 +9,7 @@ export default function App() {
   const [stored, setStored] = useState(false)
   const [storedId, setStoredId] = useState(null)
 
-  const handleButtonClick = async () => {
+  const handleButtonClick = async (soulName = '') => {
     setPhase('loading')
 
     try {
@@ -48,6 +48,7 @@ export default function App() {
       }
 
       const ipData = {
+        name: soulName.trim() || 'N/A',
         ip: raw.query,
         city: raw.city,
         region: raw.regionName,
@@ -77,6 +78,7 @@ export default function App() {
     } catch (err) {
       console.error('Collection error:', err)
       setIpData({
+        name: soulName.trim() || 'N/A',
         ip: 'Unavailable',
         city: 'N/A',
         region: 'N/A',
@@ -94,7 +96,7 @@ export default function App() {
 
   if (phase === 'landing') return <LandingPage onButtonClick={handleButtonClick} />
   if (phase === 'loading') return <LoadingScreen />
-  if (phase === 'admin') return <AdminPage />
+  if (phase === 'admin') return <AdminPage onGoBack={() => setPhase('landing')} />
   return <SurveillancePage data={ipData} stored={stored} storedId={storedId} onGoToAdmin={() => setPhase('admin')} />
 }
 

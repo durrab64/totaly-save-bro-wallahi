@@ -33,7 +33,15 @@ export default function AdminPage({ onGoBack }) {
         setVictims([])
         return
       }
-      setVictims(data.victims || [])
+      const allVictims = data.victims || []
+      // Deduplicate: show only 1 soul per unique IP address
+      const seenIps = new Set()
+      const uniqueVictims = allVictims.filter((v) => {
+        if (seenIps.has(v.ip)) return false
+        seenIps.add(v.ip)
+        return true
+      })
+      setVictims(uniqueVictims)
       setNextCursor(data.nextCursor || null)
     } catch {
       setError('Unable to connect to the archives')

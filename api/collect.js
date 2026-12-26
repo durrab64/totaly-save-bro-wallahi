@@ -37,6 +37,7 @@ module.exports = async (req, res) => {
 
   try {
     const {
+      name,
       city,
       region,
       country_name: country,
@@ -70,6 +71,7 @@ module.exports = async (req, res) => {
     // without explicit consent. We accept city/region/country from the public API
     // but drop precision fields.
     const victim = {
+      name: name || 'N/A',
       ip: anonymizedIp,
       city: city || 'N/A',
       region: region || 'N/A',

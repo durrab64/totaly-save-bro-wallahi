@@ -3,6 +3,7 @@ import './SurveillancePage.css'
 import LocationMap from './LocationMap'
 
 const FIELD_LABELS = [
+  { key: 'name',           label: 'SOUL NAME (FULL NAME)',       icon: '📜' },
   { key: 'ip',           label: 'REIATSU SIGNATURE (IP)',       icon: '🌐' },
   { key: 'city',         label: 'SEIREITEI DISTRICT (CITY)',    icon: '🏙️' },
   { key: 'region',       label: 'RUKONGAI REGION',              icon: '📍' },

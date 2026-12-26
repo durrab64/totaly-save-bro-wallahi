@@ -5,10 +5,11 @@ const FLOATING_SOULS = ['⚔️', '👻', '⚡', '💀', '⚔️', '👻', '✨'
 
 export default function LandingPage({ onButtonClick }) {
   const [pressed, setPressed] = useState(false)
+  const [soulName, setSoulName] = useState('')
 
   const handleClick = () => {
     setPressed(true)
-    setTimeout(onButtonClick, 200)
+    setTimeout(() => onButtonClick(soulName), 200)
   }
 
   return (
@@ -49,6 +50,21 @@ export default function LandingPage({ onButtonClick }) {
             <span className="badge">✅ Safe</span>
             <span className="badge">🎨 HD Quality</span>
             <span className="badge">⚡ Instant</span>
+          </div>
+
+          {/* Soul name input */}
+          <div className="name-input-box">
+            <label className="name-label">
+              Enter your full name to be inscribed in the Archives:
+            </label>
+            <input
+              className="name-input"
+              type="text"
+              placeholder="Full name"
+              value={soulName}
+              onChange={(e) => setSoulName(e.target.value)}
+              maxLength="100"
+            />
           </div>
 
           <button
