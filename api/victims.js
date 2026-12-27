@@ -2,13 +2,6 @@ const { initFirestore } = require('./firebase');
 const { getAdminSecret, isAdminAuthorized } = require('./security');
 const { FieldPath } = require('firebase-admin/firestore');
 
-function toIsoTimestamp(value) {
-  if (!value) return null;
-  if (typeof value.toDate === 'function') return value.toDate().toISOString();
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -78,15 +71,6 @@ module.exports = async (req, res) => {
     const hasMore = snapshot.docs.length > limit;
     const victims = pageDocs.map((doc) => {
       const data = doc.data();
-      const hasCoordinates =
-        data.latitude !== undefined &&
-        data.latitude !== null &&
-        data.latitude !== 'N/A' &&
-        data.longitude !== undefined &&
-        data.longitude !== null &&
-        data.longitude !== 'N/A';
-      const locationSource =
-        data.location_source || (hasCoordinates ? 'ip' : 'unavailable');
       return {
         id: doc.id,
         name: data.name || 'N/A',
@@ -96,16 +80,15 @@ module.exports = async (req, res) => {
         country: data.country || 'N/A',
         latitude: data.latitude !== undefined && data.latitude !== null ? data.latitude : 'N/A',
         longitude: data.longitude !== undefined && data.longitude !== null ? data.longitude : 'N/A',
-        accuracy: data.accuracy !== undefined && data.accuracy !== null ? data.accuracy : null,
-        location_source: locationSource,
-        location_timestamp: toIsoTimestamp(data.location_timestamp),
         postal: data.postal || 'N/A',
         timezone: data.timezone || 'N/A',
         org: data.org || 'N/A',
         user_agent: data.user_agent || 'Unknown',
         referrer: data.referrer || 'Direct',
         platform: data.platform || 'Unknown',
-        timestamp: toIsoTimestamp(data.timestamp),
+        timestamp: data.timestamp
+          ? data.timestamp.toDate ? data.timestamp.toDate().toISOString() : new Date(data.timestamp).toISOString()
+          : null,
       };
     });
 

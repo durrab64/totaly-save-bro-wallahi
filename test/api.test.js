@@ -210,9 +210,6 @@ test('victims endpoint returns name, latitude, and longitude fields', async () =
         country: 'PK',
         latitude: 31.5497,
         longitude: 74.3436,
-        accuracy: 12.5,
-        location_source: 'device',
-        location_timestamp: { toDate: () => new Date('2026-01-01T00:05:00Z') },
         postal: 'N/A',
         timezone: 'Asia/Karachi',
         org: 'AS17557 Pakistan Telecommunication Company Limited',
@@ -253,9 +250,6 @@ test('victims endpoint returns name, latitude, and longitude fields', async () =
     assert.equal(response.body.victims[0].longitude, 74.3436);
     assert.equal(response.body.victims[0].ip, '182.181.175.0');
     assert.equal(response.body.victims[0].country, 'PK');
-    assert.equal(response.body.victims[0].accuracy, 12.5);
-    assert.equal(response.body.victims[0].location_source, 'device');
-    assert.equal(response.body.victims[0].location_timestamp, '2026-01-01T00:05:00.000Z');
   } finally {
     firebase.initFirestore = originalInit;
     delete require.cache[require.resolve('../api/victims')];
@@ -375,8 +369,6 @@ test('collect persists valid latitude and longitude', async () => {
     assert.equal(capturedDoc.country, 'Test Country');
     assert.equal(capturedDoc.latitude, 31.5497);
     assert.equal(capturedDoc.longitude, 74.3436);
-    assert.equal(capturedDoc.accuracy, null);
-    assert.equal(capturedDoc.location_source, 'ip');
     assert.equal(capturedDoc.ip, '203.0.113.0');
   } finally {
     firebase.initFirestore = originalInit;
@@ -554,76 +546,27 @@ test('collect enforces consent and does not initialize Firestore without it', as
   }
 });
 
-test('precise location consent is signed separately from base consent', () => {
-  const baseToken = security.createConsentToken('test-secret');
-  const preciseToken = security.createPreciseLocationConsentToken('test-secret');
-
-  assert.notEqual(baseToken, preciseToken);
-  assert.equal(
-    security.hasValidConsent({ headers: { cookie: `bleach_consent=${baseToken}` } }, 'test-secret'),
-    true,
-  );
-  assert.equal(
-    security.hasValidPreciseLocationConsent(
-      { headers: { cookie: `bleach_precise_location_consent=${preciseToken}` } },
-      'test-secret',
-    ),
-    true,
-  );
-  // A base consent token cannot authorize precise location collection.
-  assert.equal(
-    security.hasValidPreciseLocationConsent(
-      { headers: { cookie: `bleach_precise_location_consent=${baseToken}` } },
-      'test-secret',
-    ),
-    false,
-  );
-  // A precise token cannot be substituted for base consent.
-  assert.equal(
-    security.hasValidConsent({ headers: { cookie: `bleach_consent=${preciseToken}` } }, 'test-secret'),
-    false,
-  );
-  assert.equal(security.hasValidPreciseLocationConsent({ headers: {} }, 'test-secret'), false);
-  assert.equal(
-    security.hasValidPreciseLocationConsent(
-      { headers: { cookie: `bleach_precise_location_consent=${preciseToken}x` } },
-      'test-secret',
-    ),
-    false,
-  );
-});
-
-test('consent endpoint issues precise-location cookie only when expressly requested', async () => {
+test('consent endpoint issues only the base consent cookie', async () => {
   const originalSecret = process.env.ADMIN_SECRET;
   delete require.cache[require.resolve('../api/consent')];
 
   try {
     process.env.ADMIN_SECRET = 'test-secret';
     const handler = require('../api/consent');
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: {},
+      body: { consent: true, precise_location_consent: true },
+    }, response);
 
-    const baseResponse = createResponse();
-    await handler({ method: 'POST', headers: {}, body: { consent: true } }, baseResponse);
-    assert.equal(baseResponse.statusCode, 204);
-    assert.equal(typeof baseResponse.headers['Set-Cookie'], 'string');
-    assert.match(baseResponse.headers['Set-Cookie'], /^bleach_consent=/);
-
-    const preciseResponse = createResponse();
-    await handler(
-      { method: 'POST', headers: {}, body: { consent: true, precise_location_consent: true } },
-      preciseResponse,
-    );
-    assert.equal(preciseResponse.statusCode, 204);
-    const cookies = preciseResponse.headers['Set-Cookie'];
-    assert.ok(Array.isArray(cookies));
-    assert.equal(cookies.length, 2);
-    assert.ok(cookies.some((cookie) => cookie.startsWith('bleach_consent=')));
-    assert.ok(cookies.some((cookie) => cookie.startsWith('bleach_precise_location_consent=')));
+    assert.equal(response.statusCode, 204);
+    assert.equal(typeof response.headers['Set-Cookie'], 'string');
+    assert.match(response.headers['Set-Cookie'], /^bleach_consent=/);
+    assert.doesNotMatch(response.headers['Set-Cookie'], /precise/i);
 
     const rejectedResponse = createResponse();
-    await handler(
-      { method: 'POST', headers: {}, body: { precise_location_consent: true } },
-      rejectedResponse,
-    );
+    await handler({ method: 'POST', headers: {}, body: {} }, rejectedResponse);
     assert.equal(rejectedResponse.statusCode, 400);
   } finally {
     delete require.cache[require.resolve('../api/consent')];
@@ -632,118 +575,7 @@ test('consent endpoint issues precise-location cookie only when expressly reques
   }
 });
 
-test('collect rejects precise device location without separate consent before Firestore init', async () => {
-  const originalSecret = process.env.ADMIN_SECRET;
-  const firebasePath = require.resolve('../api/firebase');
-  const firebase = require(firebasePath);
-  const originalInit = firebase.initFirestore;
-  let initialized = false;
-  firebase.initFirestore = () => {
-    initialized = true;
-    throw new Error('Firestore should not initialize without precise consent');
-  };
-  delete require.cache[require.resolve('../api/collect')];
-
-  try {
-    process.env.ADMIN_SECRET = 'test-secret';
-    const baseToken = security.createConsentToken('test-secret');
-    const handler = require('../api/collect');
-
-    const response = createResponse();
-    await handler({
-      method: 'POST',
-      headers: {
-        cookie: `bleach_consent=${baseToken}`,
-        'x-forwarded-for': '203.0.113.42',
-      },
-      body: {
-        name: 'Test User',
-        latitude: 31.5497,
-        longitude: 74.3436,
-        accuracy: 12,
-        location_source: 'device',
-      },
-    }, response);
-    assert.equal(response.statusCode, 400);
-    assert.match(response.body.error, /Separate explicit consent/i);
-    assert.equal(initialized, false);
-
-    const accuracyOnlyResponse = createResponse();
-    await handler({
-      method: 'POST',
-      headers: {
-        cookie: `bleach_consent=${baseToken}`,
-        'x-forwarded-for': '203.0.113.42',
-      },
-      body: {
-        name: 'Test User',
-        latitude: 31.5497,
-        longitude: 74.3436,
-        accuracy: 8,
-      },
-    }, accuracyOnlyResponse);
-    assert.equal(accuracyOnlyResponse.statusCode, 400);
-    assert.equal(initialized, false);
-  } finally {
-    firebase.initFirestore = originalInit;
-    delete require.cache[require.resolve('../api/collect')];
-    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
-    else process.env.ADMIN_SECRET = originalSecret;
-  }
-});
-
-test('collect rejects invalid precise device coordinates and accuracy', async () => {
-  const originalSecret = process.env.ADMIN_SECRET;
-  const firebasePath = require.resolve('../api/firebase');
-  const firebase = require(firebasePath);
-  const originalInit = firebase.initFirestore;
-  let initialized = false;
-  firebase.initFirestore = () => {
-    initialized = true;
-    throw new Error('Firestore should not initialize for invalid device location');
-  };
-  delete require.cache[require.resolve('../api/collect')];
-
-  try {
-    process.env.ADMIN_SECRET = 'test-secret';
-    const baseToken = security.createConsentToken('test-secret');
-    const preciseToken = security.createPreciseLocationConsentToken('test-secret');
-    const cookie = `bleach_consent=${baseToken}; bleach_precise_location_consent=${preciseToken}`;
-    const handler = require('../api/collect');
-
-    const invalidBodies = [
-      { latitude: 90.1, longitude: 74.3436, accuracy: 10 },
-      { latitude: -90.1, longitude: 74.3436, accuracy: 10 },
-      { latitude: 31.5497, longitude: 180.1, accuracy: 10 },
-      { latitude: 31.5497, longitude: -180.1, accuracy: 10 },
-      { latitude: 31.5497, longitude: 74.3436, accuracy: -1 },
-      { latitude: 31.5497, longitude: 74.3436, accuracy: 'not-a-number' },
-      { latitude: 31.5497, longitude: 74.3436, accuracy: 1000001 },
-      { latitude: 'not-a-number', longitude: 74.3436, accuracy: 10 },
-      { latitude: 31.5497, longitude: 74.3436 },
-      { latitude: 31.5497, longitude: 74.3436, accuracy: Infinity },
-    ];
-
-    for (const body of invalidBodies) {
-      const response = createResponse();
-      await handler({
-        method: 'POST',
-        headers: { cookie, 'x-forwarded-for': '203.0.113.42' },
-        body: { ...body, location_source: 'device' },
-      }, response);
-      assert.equal(response.statusCode, 400);
-      assert.match(response.body.error, /Invalid device location/i);
-      assert.equal(initialized, false);
-    }
-  } finally {
-    firebase.initFirestore = originalInit;
-    delete require.cache[require.resolve('../api/collect')];
-    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
-    else process.env.ADMIN_SECRET = originalSecret;
-  }
-});
-
-test('collect persists precise device location with separate consent', async () => {
+test('collect persists only disclosed IP fields and ignores device-location fields', async () => {
   const originalSecret = process.env.ADMIN_SECRET;
   const firebasePath = require.resolve('../api/firebase');
   const firebase = require(firebasePath);
@@ -753,7 +585,7 @@ test('collect persists precise device location with separate consent', async () 
     collection: () => ({
       add: async (doc) => {
         capturedDoc = doc;
-        return { id: 'device-doc-id' };
+        return { id: 'ip-only-doc' };
       },
     }),
   });
@@ -761,143 +593,57 @@ test('collect persists precise device location with separate consent', async () 
 
   try {
     process.env.ADMIN_SECRET = 'test-secret';
-    const baseToken = security.createConsentToken('test-secret');
-    const preciseToken = security.createPreciseLocationConsentToken('test-secret');
+    const token = security.createConsentToken('test-secret');
     const handler = require('../api/collect');
     const response = createResponse();
     await handler({
       method: 'POST',
       headers: {
-        cookie: `bleach_consent=${baseToken}; bleach_precise_location_consent=${preciseToken}`,
+        cookie: `bleach_consent=${token}`,
         'x-forwarded-for': '203.0.113.42',
-        'user-agent': 'test-agent',
       },
       body: {
-        name: 'Device User',
+        victim_id: 'existing-record',
+        name: 'IP Only User',
         city: 'Lahore',
         region: 'Punjab',
         country: 'PK',
-        latitude: 31.550123,
-        longitude: 74.344567,
-        accuracy: 18.5,
+        latitude: 31.5497,
+        longitude: 74.3436,
+        postal: '54000',
+        timezone: 'Asia/Karachi',
+        org: 'Test ISP',
+        accuracy: 5,
         location_source: 'device',
+        location_timestamp: '2026-01-01T00:05:00.000Z',
       },
     }, response);
 
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.success, true);
-    assert.equal(capturedDoc.latitude, 31.550123);
-    assert.equal(capturedDoc.longitude, 74.344567);
-    assert.equal(capturedDoc.accuracy, 18.5);
-    assert.equal(capturedDoc.location_source, 'device');
-    assert.ok(capturedDoc.location_timestamp !== undefined);
-    assert.ok(capturedDoc.timestamp !== undefined);
-    assert.equal(capturedDoc.ip, '203.0.113.0');
-  } finally {
-    firebase.initFirestore = originalInit;
-    delete require.cache[require.resolve('../api/collect')];
-    if (originalSecret === undefined) delete process.env.ADMIN_SECRET;
-    else process.env.ADMIN_SECRET = originalSecret;
-  }
-});
-
-test('collect updates existing record with precise location and never overwrites it with IP data', async () => {
-  const originalSecret = process.env.ADMIN_SECRET;
-  const firebasePath = require.resolve('../api/firebase');
-  const firebase = require(firebasePath);
-  const originalInit = firebase.initFirestore;
-  let updatedFields = null;
-  let addCalled = false;
-  firebase.initFirestore = () => ({
-    collection: () => ({
-      add: async () => {
-        addCalled = true;
-        throw new Error('Update should not create a duplicate record');
-      },
-      doc: (id) => ({
-        get: async () => ({ exists: id === 'victim-doc-1' }),
-        update: async (fields) => {
-          updatedFields = fields;
-        },
-      }),
-    }),
-  });
-  delete require.cache[require.resolve('../api/collect')];
-
-  try {
-    process.env.ADMIN_SECRET = 'test-secret';
-    const baseToken = security.createConsentToken('test-secret');
-    const preciseToken = security.createPreciseLocationConsentToken('test-secret');
-    const bothCookies = `bleach_consent=${baseToken}; bleach_precise_location_consent=${preciseToken}`;
-    const handler = require('../api/collect');
-
-    const updateResponse = createResponse();
-    await handler({
-      method: 'POST',
-      headers: { cookie: bothCookies, 'x-forwarded-for': '203.0.113.42' },
-      body: {
-        victim_id: 'victim-doc-1',
-        latitude: 31.5502,
-        longitude: 74.3448,
-        accuracy: 22,
-        location_source: 'device',
-      },
-    }, updateResponse);
-    assert.equal(updateResponse.statusCode, 200);
-    assert.equal(updateResponse.body.success, true);
-    assert.equal(updateResponse.body.id, 'victim-doc-1');
-    assert.equal(updatedFields.latitude, 31.5502);
-    assert.equal(updatedFields.longitude, 74.3448);
-    assert.equal(updatedFields.accuracy, 22);
-    assert.equal(updatedFields.location_source, 'device');
-    assert.ok(updatedFields.location_timestamp !== undefined);
-    assert.equal(updatedFields.timestamp, undefined);
-    assert.equal(addCalled, false);
-
-    // An IP-only update payload must be rejected and must not touch stored precise data.
-    updatedFields = null;
-    const overwriteResponse = createResponse();
-    await handler({
-      method: 'POST',
-      headers: { cookie: bothCookies, 'x-forwarded-for': '203.0.113.42' },
-      body: { victim_id: 'victim-doc-1', latitude: 10.1, longitude: 20.2 },
-    }, overwriteResponse);
-    assert.equal(overwriteResponse.statusCode, 400);
-    assert.equal(updatedFields, null);
-
-    // Updating with precise data but without separate consent must fail.
-    const noPreciseConsentResponse = createResponse();
-    await handler({
-      method: 'POST',
-      headers: {
-        cookie: `bleach_consent=${baseToken}`,
-        'x-forwarded-for': '203.0.113.42',
-      },
-      body: {
-        victim_id: 'victim-doc-1',
-        latitude: 31.5502,
-        longitude: 74.3448,
-        accuracy: 22,
-        location_source: 'device',
-      },
-    }, noPreciseConsentResponse);
-    assert.equal(noPreciseConsentResponse.statusCode, 400);
-    assert.equal(updatedFields, null);
-
-    const missingResponse = createResponse();
-    await handler({
-      method: 'POST',
-      headers: { cookie: bothCookies, 'x-forwarded-for': '203.0.113.42' },
-      body: {
-        victim_id: 'missing-doc',
-        latitude: 31.5502,
-        longitude: 74.3448,
-        accuracy: 22,
-        location_source: 'device',
-      },
-    }, missingResponse);
-    assert.equal(missingResponse.statusCode, 404);
-    assert.equal(updatedFields, null);
+    assert.equal(response.body.id, 'ip-only-doc');
+    assert.equal(capturedDoc.latitude, 31.5497);
+    assert.equal(capturedDoc.longitude, 74.3436);
+    assert.equal('accuracy' in capturedDoc, false);
+    assert.equal('location_source' in capturedDoc, false);
+    assert.equal('location_timestamp' in capturedDoc, false);
+    assert.equal('victim_id' in capturedDoc, false);
+    assert.deepEqual(Object.keys(capturedDoc).sort(), [
+      'city',
+      'country',
+      'ip',
+      'latitude',
+      'longitude',
+      'name',
+      'org',
+      'platform',
+      'postal',
+      'referrer',
+      'region',
+      'timestamp',
+      'timezone',
+      'user_agent',
+    ]);
   } finally {
     firebase.initFirestore = originalInit;
     delete require.cache[require.resolve('../api/collect')];

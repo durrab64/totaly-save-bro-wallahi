@@ -1,10 +1,4 @@
-const {
-  createConsentToken,
-  createPreciseLocationConsentToken,
-  consentCookie,
-  preciseLocationConsentCookie,
-  getAdminSecret,
-} = require('./security');
+const { createConsentToken, consentCookie, getAdminSecret } = require('./security');
 
 module.exports = (req, res) => {
   if (req.method === 'OPTIONS') {
@@ -22,16 +16,9 @@ module.exports = (req, res) => {
     return;
   }
 
-  const wantsPreciseLocation = req.body.precise_location_consent === true;
-
-  let cookies;
+  let token;
   try {
-    const secret = getAdminSecret();
-    const baseToken = createConsentToken(secret);
-    cookies = [consentCookie(req, baseToken)];
-    if (wantsPreciseLocation) {
-      cookies.push(preciseLocationConsentCookie(req, createPreciseLocationConsentToken(secret)));
-    }
+    token = createConsentToken(getAdminSecret());
   } catch (err) {
     console.error('Consent configuration failed:', err.message);
     res.status(503).json({ success: false, error: 'Consent service is not configured' });
@@ -39,6 +26,6 @@ module.exports = (req, res) => {
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Set-Cookie', cookies.length === 1 ? cookies[0] : cookies);
+  res.setHeader('Set-Cookie', consentCookie(req, token));
   res.status(204).end();
 };
