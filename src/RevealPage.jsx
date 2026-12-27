@@ -11,10 +11,9 @@ import './RevealPage.css'
  *
  * Shows "YOUR SOUL HAS BEEN CAPTURED!" with chibi Ichigo reacting,
  * spiritual-energy animations, and an animated Reiatsu profile of the
- * visitor's information (approximate IP-based geolocation, plus optional
- * browser device location after explicit opt-in).
+ * visitor's information (approximate IP-based geolocation).
  */
-export default function RevealPage({ data, onGoBack, victimId = null }) {
+export default function RevealPage({ data, onGoBack }) {
   const [revealedFields, setRevealedFields] = useState([])
   const [spiritBurst, setSpiritBurst] = useState(0)
 
@@ -167,7 +166,6 @@ export default function RevealPage({ data, onGoBack, victimId = null }) {
         <LocationSection
           latitude={data?.latitude}
           longitude={data?.longitude}
-          victimId={victimId}
         />
 
         <footer className="reveal-footer">
@@ -175,10 +173,8 @@ export default function RevealPage({ data, onGoBack, victimId = null }) {
             ← RETURN TO THE LIVING WORLD
           </button>
           <p className="reveal-disclaimer">
-            Approximate IP-based coordinates are network estimates, never exact.
-            Device coordinates are shown only after you allow browser location access,
-            and precise coordinates are stored only with your separate explicit consent
-            (with accuracy, source, and timestamp). Your IP is anonymized before archival.
+            Location data is approximate IP-based geolocation, not GPS. No precise
+            coordinates are stored. Your IP is anonymized before archival.
           </p>
         </footer>
       </div>

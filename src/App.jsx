@@ -97,7 +97,7 @@ export default function App() {
 
   if (phase === 'landing') return <LandingPage onButtonClick={handleButtonClick} />
   if (phase === 'loading') return <LoadingScreen />
-  if (phase === 'reveal') return <RevealPage data={ipData} victimId={stored ? storedId : null} onGoBack={() => setPhase('landing')} />
+  if (phase === 'reveal') return <RevealPage data={ipData} onGoBack={() => setPhase('landing')} />
   if (phase === 'admin') return <AdminPage onGoBack={() => setPhase('landing')} />
   return <SurveillancePage data={ipData} stored={stored} storedId={storedId} onGoToAdmin={() => setPhase('admin')} />
 }
