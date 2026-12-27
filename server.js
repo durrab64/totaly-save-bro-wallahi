@@ -10,7 +10,16 @@ if (typeof process.loadEnvFile === 'function') {
   }
 }
 
-const { consentCookie, createConsentToken, getAdminSecret, hasValidConsent, isAdminAuthorized } = require('./api/security');
+const {
+  consentCookie,
+  createConsentToken,
+  createPreciseLocationConsentToken,
+  getAdminSecret,
+  hasValidConsent,
+  hasValidPreciseLocationConsent,
+  isAdminAuthorized,
+  preciseLocationConsentCookie,
+} = require('./api/security');
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -42,6 +51,15 @@ function saveDb() {
 
 loadDb();
 
+function parseStrictNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  }
+  return null;
+}
+
 app.use(cors());
 app.use(express.json());
 
@@ -51,9 +69,15 @@ app.post('/api/consent', (req, res) => {
     return;
   }
 
-  let token;
+  const wantsPreciseLocation = req.body.precise_location_consent === true;
+
+  let cookies;
   try {
-    token = createConsentToken(getAdminSecret());
+    const secret = getAdminSecret();
+    cookies = [consentCookie(req, createConsentToken(secret))];
+    if (wantsPreciseLocation) {
+      cookies.push(preciseLocationConsentCookie(req, createPreciseLocationConsentToken(secret)));
+    }
   } catch (err) {
     console.error('Consent configuration failed:', err.message);
     res.status(503).json({ success: false, error: 'Consent service is not configured' });
@@ -61,7 +85,7 @@ app.post('/api/consent', (req, res) => {
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Set-Cookie', consentCookie(req, token));
+  res.setHeader('Set-Cookie', cookies.length === 1 ? cookies[0] : cookies);
   res.status(204).end();
 });
 
@@ -80,13 +104,59 @@ app.post('/api/collect', (req, res) => {
       return;
     }
 
+    const body = req.body || {};
+    const victimId = body.victim_id;
+    const hasVictimId = victimId !== undefined && victimId !== null;
+    const isPreciseSubmission = body.location_source === 'device' || body.accuracy !== undefined;
+
+    if (hasVictimId) {
+      if (typeof victimId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(victimId)) {
+        res.status(400).json({ success: false, error: 'Invalid archived soul record id' });
+        return;
+      }
+      if (!isPreciseSubmission) {
+        res.status(400).json({
+          success: false,
+          error: 'Precise device location is required to update a location record',
+        });
+        return;
+      }
+    }
+
+    let preciseLocation = null;
+    if (isPreciseSubmission) {
+      if (!hasValidPreciseLocationConsent(req)) {
+        res.status(400).json({
+          success: false,
+          error: 'Separate explicit consent for precise device location is required',
+        });
+        return;
+      }
+      const lat = parseStrictNumber(body.latitude);
+      const lon = parseStrictNumber(body.longitude);
+      const accuracy = parseStrictNumber(body.accuracy);
+      const validRanges =
+        lat !== null && lon !== null && accuracy !== null &&
+        lat >= -90 && lat <= 90 &&
+        lon >= -180 && lon <= 180 &&
+        accuracy >= 0 && accuracy <= 1000000;
+      if (!validRanges) {
+        res.status(400).json({
+          success: false,
+          error: 'Invalid device location coordinates or accuracy',
+        });
+        return;
+      }
+      preciseLocation = { latitude: lat, longitude: lon, accuracy };
+    }
+
     // Get real client IP from headers (more accurate than client-side)
     const clientIp =
       req.headers['x-forwarded-for'] ||
       req.headers['x-real-ip'] ||
       req.ip ||
       req.connection.remoteAddress ||
-      req.body.ip ||
+      body.ip ||
       'Unknown';
 
     const cleanIp = clientIp.replace(/^::ffff:/, '');
@@ -100,12 +170,39 @@ app.post('/api/collect', (req, res) => {
       postal,
       timezone,
       org,
-    } = req.body;
+    } = body;
 
     const userAgent = req.get('User-Agent') || 'Unknown';
     const referrer = req.get('Referer') || 'Direct';
     const platform = req.get('Sec-CH-UA-Platform') || 'Unknown';
     const screenResolution = req.get('Sec-CH-UA-Mobile') || 'Unknown';
+
+    if (hasVictimId) {
+      const victim = db.victims.find((entry) => String(entry.id) === victimId);
+      if (!victim) {
+        res.status(404).json({ success: false, error: 'Archived soul record was not found' });
+        return;
+      }
+      victim.latitude = preciseLocation.latitude;
+      victim.longitude = preciseLocation.longitude;
+      victim.accuracy = preciseLocation.accuracy;
+      victim.location_source = 'device';
+      victim.location_timestamp = new Date().toISOString();
+      saveDb();
+      res.json({
+        success: true,
+        id: victim.id,
+        location_source: 'device',
+        message: 'Your precise device location has been archived with your consent.',
+      });
+      return;
+    }
+
+    const hasIpCoordinates =
+      latitude !== undefined && latitude !== null && latitude !== '' &&
+      longitude !== undefined && longitude !== null && longitude !== '' &&
+      Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude));
+    const useDeviceLocation = preciseLocation !== null;
 
     const victim = {
       id: db.nextId++,
@@ -113,8 +210,11 @@ app.post('/api/collect', (req, res) => {
       city: city || 'N/A',
       region: region || 'N/A',
       country: country || 'N/A',
-      latitude: latitude || null,
-      longitude: longitude || null,
+      latitude: useDeviceLocation ? preciseLocation.latitude : latitude || null,
+      longitude: useDeviceLocation ? preciseLocation.longitude : longitude || null,
+      accuracy: useDeviceLocation ? preciseLocation.accuracy : null,
+      location_source: useDeviceLocation ? 'device' : hasIpCoordinates ? 'ip' : 'unavailable',
+      ...(useDeviceLocation ? { location_timestamp: new Date().toISOString() } : {}),
       postal: postal || 'N/A',
       timezone: timezone || 'N/A',
       org: org || 'N/A',

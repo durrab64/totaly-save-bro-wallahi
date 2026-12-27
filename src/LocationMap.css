@@ -59,3 +59,112 @@
     font-size: 26px;
   }
 }
+
+/* ─── Device location marker ─────────────────────────────── */
+.device-location-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.device-location-marker-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(139, 233, 253, 0.85);
+  box-shadow: 0 0 14px rgba(139, 233, 253, 0.75);
+  animation: deviceMarkerPing 1.8s ease-out infinite;
+}
+
+.device-location-marker-dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #8be9fd;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 4px rgba(139, 233, 253, 0.25),
+    0 0 18px rgba(139, 233, 253, 0.9);
+}
+
+@keyframes deviceMarkerPing {
+  0%   { transform: scale(0.55); opacity: 1; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* ─── Popup content & source-specific wrappers ───────────── */
+.tracking-reiatsu-map .map-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 170px;
+  font-family: 'Share Tech Mono', monospace;
+  line-height: 1.35;
+}
+
+.tracking-reiatsu-map .map-popup-title {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.tracking-reiatsu-map .map-popup-title-approx {
+  color: #ff6b6b;
+}
+
+.tracking-reiatsu-map .map-popup-title-device {
+  color: #8be9fd;
+}
+
+.tracking-reiatsu-map .map-popup-source {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #d8a8ff;
+}
+
+.tracking-reiatsu-map .map-popup-coords {
+  font-size: 11px;
+  color: #f0ecff;
+}
+
+.tracking-reiatsu-map .map-popup-meta {
+  font-size: 10px;
+  color: #b8b3c9;
+}
+
+.tracking-reiatsu-map .evil-popup .leaflet-popup-content-wrapper {
+  background: #120b1c;
+  border: 1px solid rgba(220, 50, 50, 0.6);
+  border-radius: 8px;
+  box-shadow: 0 0 20px rgba(220, 40, 40, 0.3);
+  color: #f0ecff;
+}
+
+.tracking-reiatsu-map .evil-popup .leaflet-popup-tip {
+  background: #120b1c;
+}
+
+.tracking-reiatsu-map .evil-popup .leaflet-popup-close-button {
+  color: #ff6b6b !important;
+}
+
+.tracking-reiatsu-map .device-popup .leaflet-popup-content-wrapper {
+  background: #08121c;
+  border: 1px solid rgba(139, 233, 253, 0.55);
+  border-radius: 8px;
+  box-shadow: 0 0 22px rgba(139, 233, 253, 0.28);
+  color: #e9fbff;
+}
+
+.tracking-reiatsu-map .device-popup .leaflet-popup-tip {
+  background: #08121c;
+}
+
+.tracking-reiatsu-map .device-popup .leaflet-popup-close-button {
+  color: #8be9fd !important;
+}

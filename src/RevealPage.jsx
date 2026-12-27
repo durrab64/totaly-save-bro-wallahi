@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Mascot from './Mascot'
-import LocationMap from './LocationMap'
+import LocationSection from './LocationSection'
 import './RevealPage.css'
 
 /**
@@ -11,9 +11,10 @@ import './RevealPage.css'
  *
  * Shows "YOUR SOUL HAS BEEN CAPTURED!" with chibi Ichigo reacting,
  * spiritual-energy animations, and an animated Reiatsu profile of the
- * visitor's information (approximate IP-based geolocation only).
+ * visitor's information (approximate IP-based geolocation, plus optional
+ * browser device location after explicit opt-in).
  */
-export default function RevealPage({ data, onGoBack }) {
+export default function RevealPage({ data, onGoBack, victimId = null }) {
   const [revealedFields, setRevealedFields] = useState([])
   const [spiritBurst, setSpiritBurst] = useState(0)
 
@@ -79,12 +80,6 @@ export default function RevealPage({ data, onGoBack }) {
       note: '',
     },
   ]
-
-  const hasCoordinates =
-    data?.latitude !== 'N/A' &&
-    data?.longitude !== 'N/A' &&
-    Number.isFinite(parseFloat(data?.latitude)) &&
-    Number.isFinite(parseFloat(data?.longitude))
 
   useEffect(() => {
     // Staggered reveal of profile fields
@@ -169,23 +164,21 @@ export default function RevealPage({ data, onGoBack }) {
         </section>
 
         {/* Soul location pinpoint — kept below the profile so the reveal stays the focus */}
-        {hasCoordinates && (
-          <section className="map-section" aria-label="Soul location pinpoint map">
-            <div className="map-section-head">
-              <h2 className="map-heading">SOUL LOCATION PINPOINT</h2>
-              <span className="map-badge">Approximate · Not GPS</span>
-            </div>
-            <LocationMap lat={data.latitude} lon={data.longitude} />
-          </section>
-        )}
+        <LocationSection
+          latitude={data?.latitude}
+          longitude={data?.longitude}
+          victimId={victimId}
+        />
 
         <footer className="reveal-footer">
           <button className="reveal-btn" onClick={onGoBack}>
             ← RETURN TO THE LIVING WORLD
           </button>
           <p className="reveal-disclaimer">
-            Location data is approximate IP-based geolocation, not GPS. No precise
-            coordinates are stored. Your IP is anonymized before archival.
+            Approximate IP-based coordinates are network estimates, never exact.
+            Device coordinates are shown only after you allow browser location access,
+            and precise coordinates are stored only with your separate explicit consent
+            (with accuracy, source, and timestamp). Your IP is anonymized before archival.
           </p>
         </footer>
       </div>

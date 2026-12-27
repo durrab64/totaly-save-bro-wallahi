@@ -1,0 +1,284 @@
+/* ─── Location source indicator, fallback & opt-in controls ── */
+.map-section .map-badge.location-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #d8c8ff;
+  background: rgba(180, 90, 255, 0.12);
+  border: 1px solid rgba(180, 90, 255, 0.45);
+  box-shadow: 0 0 14px rgba(180, 90, 255, 0.15);
+}
+
+.location-source-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #d8a8ff;
+  box-shadow: 0 0 8px rgba(216, 168, 255, 0.9);
+}
+
+.map-section .map-badge.source-device {
+  color: #a8ecff;
+  border-color: rgba(139, 233, 253, 0.6);
+  background: rgba(60, 170, 220, 0.14);
+  box-shadow: 0 0 16px rgba(90, 200, 255, 0.24);
+}
+
+.source-device .location-source-dot {
+  background: #8be9fd;
+  box-shadow: 0 0 9px rgba(139, 233, 253, 0.95);
+}
+
+.map-section .map-badge.source-ip {
+  color: #d8a8ff;
+  border-color: rgba(180, 90, 255, 0.45);
+  background: rgba(180, 90, 255, 0.12);
+  box-shadow: 0 0 14px rgba(180, 90, 255, 0.15);
+}
+
+.map-section .map-badge.source-unavailable {
+  color: #ffb0b0;
+  border-color: rgba(255, 100, 100, 0.45);
+  background: rgba(220, 45, 45, 0.12);
+  box-shadow: 0 0 14px rgba(220, 45, 45, 0.15);
+}
+
+.source-unavailable .location-source-dot {
+  background: #ff6b6b;
+  box-shadow: 0 0 8px rgba(255, 107, 107, 0.9);
+}
+
+/* Unavailable placeholder */
+.location-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  min-height: 150px;
+  padding: 1.25rem;
+  border: 1px dashed rgba(255, 107, 107, 0.45);
+  border-radius: 4px;
+  background: rgba(8, 6, 14, 0.65);
+  text-align: left;
+}
+
+.location-unavailable-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.location-unavailable-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.82rem;
+  letter-spacing: 2px;
+  color: #ff8e8e;
+  margin-bottom: 0.3rem;
+}
+
+.location-unavailable-text {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #b9b5c8;
+  max-width: 360px;
+}
+
+/* Device geolocation opt-in panel */
+.device-location-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid rgba(180, 90, 255, 0.22);
+  border-radius: 12px;
+  background: rgba(10, 8, 16, 0.55);
+}
+
+.device-location-kicker {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  color: #b090ff;
+  margin-bottom: 0.25rem;
+}
+
+.device-location-copy {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #bfbfcf;
+}
+
+.device-location-btn,
+.device-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1.05rem;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #ffffff;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease, background 0.15s ease;
+}
+
+.device-location-btn {
+  align-self: flex-start;
+  background: linear-gradient(135deg, rgba(74, 20, 110, 0.95), rgba(38, 10, 60, 0.95));
+  border: 1px solid rgba(180, 90, 255, 0.65);
+  box-shadow: 0 0 18px rgba(180, 90, 255, 0.18);
+}
+
+.device-save-btn {
+  background: linear-gradient(135deg, rgba(139, 0, 0, 0.92), rgba(74, 20, 110, 0.94));
+  border: 1px solid rgba(255, 107, 107, 0.55);
+  box-shadow: 0 0 18px rgba(220, 45, 45, 0.18);
+}
+
+.device-location-btn:hover:not(:disabled),
+.device-location-btn:focus-visible:not(:disabled) {
+  background: linear-gradient(135deg, rgba(139, 0, 0, 0.92), rgba(74, 20, 110, 0.94));
+  box-shadow:
+    inset 0 0 12px rgba(220, 45, 45, 0.4),
+    0 0 18px rgba(180, 90, 255, 0.4);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.device-save-btn:hover:not(:disabled),
+.device-save-btn:focus-visible:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 12px rgba(255, 255, 255, 0.08),
+    0 0 20px rgba(220, 45, 45, 0.45);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.device-location-btn:active:not(:disabled),
+.device-save-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.device-location-btn:disabled,
+.device-save-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.25);
+  box-shadow: none;
+  transform: none;
+}
+
+.device-location-status {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+}
+
+.device-location-status-success {
+  color: #a8ecff;
+  border: 1px solid rgba(139, 233, 253, 0.32);
+  background: rgba(60, 170, 220, 0.1);
+}
+
+.device-location-status-error {
+  color: #ffb3b3;
+  border: 1px solid rgba(255, 100, 100, 0.35);
+  background: rgba(220, 45, 45, 0.1);
+}
+
+.device-save-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(180, 90, 255, 0.18);
+}
+
+.device-save-disclosure {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: #a7a3b8;
+}
+
+.device-save-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #e4dcff;
+  cursor: pointer;
+}
+
+.device-save-consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.12rem;
+  flex-shrink: 0;
+  accent-color: #c06bff;
+  cursor: pointer;
+}
+
+.device-save-consent input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.device-save-consent input:focus-visible {
+  outline: 2px solid #d8a8ff;
+  outline-offset: 2px;
+}
+
+.device-save-actions {
+  display: flex;
+}
+
+.device-save-success {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #a8ecff;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(139, 233, 253, 0.32);
+  border-radius: 8px;
+  background: rgba(60, 170, 220, 0.1);
+}
+
+.device-save-error {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #ffb3b3;
+}
+
+@media (max-width: 600px) {
+  .device-location-panel {
+    padding: 0.75rem;
+  }
+
+  .device-location-btn,
+  .device-save-btn,
+  .device-save-actions {
+    width: 100%;
+    align-self: stretch;
+  }
+}

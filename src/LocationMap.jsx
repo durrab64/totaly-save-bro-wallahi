@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import {
+  chooseZoomForAccuracy,
+  formatAccuracy,
+  isValidDeviceLocation,
+  normalizeDeviceLocation,
+  parseCoordinates,
+} from './geolocation'
 import './LocationMap.css'
 
 // Fix default marker icon paths broken by Vite's asset bundling
@@ -39,20 +46,65 @@ const HOLLOW_MASK_ICON = L.divIcon({
   iconAnchor: [10, 10],
 })
 
-export default function LocationMap({ lat, lon }) {
+const DEVICE_LOCATION_ICON = L.divIcon({
+  className: '',
+  html: `
+    <div class="device-location-marker" aria-hidden="true">
+      <span class="device-location-marker-ring"></span>
+      <span class="device-location-marker-dot"></span>
+    </div>
+  `,
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+})
+
+function buildApproximatePopup(latitude, longitude) {
+  return `
+    <div class="map-popup">
+      <strong class="map-popup-title map-popup-title-approx">👹 SOUL LOCATED</strong>
+      <span class="map-popup-source">APPROXIMATE IP LOCATION</span>
+      <span class="map-popup-coords">${latitude.toFixed(4)}, ${longitude.toFixed(4)}</span>
+      <span class="map-popup-meta">Network-derived estimate · not exact</span>
+    </div>
+  `
+}
+
+function buildDevicePopup(location) {
+  const accuracy = formatAccuracy(location.accuracy) || `${Math.round(location.accuracy)} m`
+  return `
+    <div class="map-popup">
+      <strong class="map-popup-title map-popup-title-device">📱 DEVICE LOCATION</strong>
+      <span class="map-popup-source">Browser-provided coordinates</span>
+      <span class="map-popup-coords">${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}</span>
+      <span class="map-popup-meta">Accuracy: ±${accuracy}</span>
+    </div>
+  `
+}
+
+export default function LocationMap({ lat, lon, deviceLocation = null }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
+  const markerRef = useRef(null)
+  const circleRef = useRef(null)
+  const applyDeviceRef = useRef(null)
+  const introTimersRef = useRef([])
+  const markerTimerRef = useRef(null)
+  const latestDeviceRef = useRef(deviceLocation)
+  latestDeviceRef.current = deviceLocation
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
 
-    const parsedLat = parseFloat(lat)
-    const parsedLon = parseFloat(lon)
-    if (isNaN(parsedLat) || isNaN(parsedLon)) return
+    const approxCoordinates = parseCoordinates(lat, lon)
+    const initialDevice = isValidDeviceLocation(latestDeviceRef.current)
+      ? normalizeDeviceLocation(latestDeviceRef.current)
+      : null
+    const initialCenter = initialDevice || approxCoordinates
+    if (!initialCenter) return
 
     // Start zoomed out for dramatic effect
     const map = L.map(containerRef.current, {
-      center: [parsedLat, parsedLon],
+      center: [initialCenter.latitude, initialCenter.longitude],
       zoom: 2,
       minZoom: 0,
       maxZoom: 19,
@@ -79,48 +131,133 @@ export default function LocationMap({ lat, lon }) {
     const zoomControl = L.control.zoom({ position: 'topright' }).addTo(map)
     const zoomContainer = zoomControl.getContainer()
 
-    let markerShown = false
-    const showMarker = () => {
-      if (markerShown) return
-      markerShown = true
-      L.marker([parsedLat, parsedLon], { icon: HOLLOW_MASK_ICON })
-        .addTo(map)
-        .bindPopup(
-          `<b style="color:#ff2d2d;font-family:monospace">👹 SOUL LOCATED</b><br/>
-           <span style="font-family:monospace;font-size:11px">${parsedLat.toFixed(4)}, ${parsedLon.toFixed(4)}</span>`,
-          { className: 'evil-popup' }
-        )
-        .openPopup()
+    const showApproximateMarker = () => {
+      if (!approxCoordinates) return
+      if (isValidDeviceLocation(latestDeviceRef.current)) return
+      let marker = markerRef.current
+      if (!marker) {
+        marker = L.marker([approxCoordinates.latitude, approxCoordinates.longitude], {
+          icon: HOLLOW_MASK_ICON,
+        }).addTo(map)
+        markerRef.current = marker
+      }
+      marker.setLatLng([approxCoordinates.latitude, approxCoordinates.longitude])
+      marker.setIcon(HOLLOW_MASK_ICON)
+      marker.unbindPopup()
+      marker.bindPopup(
+        buildApproximatePopup(approxCoordinates.latitude, approxCoordinates.longitude),
+        { className: 'evil-popup', maxWidth: 260, autoPan: false }
+      )
+      marker.openPopup()
     }
 
-    // Dramatic zoom-in sequence
-    const introZoomTimers = [
-      setTimeout(() => {
-        map.flyTo([parsedLat, parsedLon], 6, { duration: 1.8, easeLinearity: 0.1 })
-      }, 400),
-      setTimeout(() => {
-        map.flyTo([parsedLat, parsedLon], 12, { duration: 2.2, easeLinearity: 0.15 })
-      }, 2600),
-    ]
-    const markerTimer = setTimeout(showMarker, 2600)
+    // Dramatic approximate-location zoom-in sequence
+    if (approxCoordinates) {
+      introTimersRef.current = [
+        setTimeout(() => {
+          map.flyTo([approxCoordinates.latitude, approxCoordinates.longitude], 6, {
+            duration: 1.8,
+            easeLinearity: 0.1,
+          })
+        }, 400),
+        setTimeout(() => {
+          map.flyTo([approxCoordinates.latitude, approxCoordinates.longitude], 12, {
+            duration: 2.2,
+            easeLinearity: 0.15,
+          })
+        }, 2600),
+      ]
+      markerTimerRef.current = setTimeout(showApproximateMarker, 2600)
+    }
 
     // If the visitor zooms manually during the intro, let their input win.
     const handleManualZoom = () => {
-      introZoomTimers.forEach(clearTimeout)
+      introTimersRef.current.forEach(clearTimeout)
+      introTimersRef.current = []
       map.stop()
     }
     zoomContainer.addEventListener('click', handleManualZoom, true)
 
+    // Update the existing marker (and add an accuracy circle) when the
+    // visitor opts into device geolocation. Approximate IP coordinates are
+    // never written over device coordinates.
+    const applyDeviceLocation = (rawLocation) => {
+      if (!mapRef.current) return
+      const location = normalizeDeviceLocation(rawLocation)
+      if (!location) return
+
+      introTimersRef.current.forEach(clearTimeout)
+      introTimersRef.current = []
+      if (markerTimerRef.current) {
+        clearTimeout(markerTimerRef.current)
+        markerTimerRef.current = null
+      }
+      map.stop()
+
+      let marker = markerRef.current
+      if (!marker) {
+        marker = L.marker([location.latitude, location.longitude], {
+          icon: DEVICE_LOCATION_ICON,
+        }).addTo(map)
+        markerRef.current = marker
+      }
+      marker.setLatLng([location.latitude, location.longitude])
+      marker.setIcon(DEVICE_LOCATION_ICON)
+      marker.unbindPopup()
+      marker.bindPopup(buildDevicePopup(location), {
+        className: 'device-popup',
+        maxWidth: 270,
+        autoPan: false,
+      })
+
+      if (!circleRef.current) {
+        circleRef.current = L.circle([location.latitude, location.longitude], {
+          radius: location.accuracy,
+          color: '#9b8cff',
+          weight: 1.5,
+          opacity: 0.9,
+          fillColor: '#8b5cf6',
+          fillOpacity: 0.16,
+          interactive: false,
+        }).addTo(map)
+      } else {
+        circleRef.current.setLatLng([location.latitude, location.longitude])
+        circleRef.current.setRadius(location.accuracy)
+      }
+
+      map.setView(
+        [location.latitude, location.longitude],
+        chooseZoomForAccuracy(location.accuracy),
+        { animate: true }
+      )
+      marker.openPopup()
+    }
+    applyDeviceRef.current = applyDeviceLocation
+
     mapRef.current = map
 
     return () => {
-      introZoomTimers.forEach(clearTimeout)
-      clearTimeout(markerTimer)
+      introTimersRef.current.forEach(clearTimeout)
+      introTimersRef.current = []
+      if (markerTimerRef.current) {
+        clearTimeout(markerTimerRef.current)
+        markerTimerRef.current = null
+      }
       zoomContainer.removeEventListener('click', handleManualZoom, true)
+      applyDeviceRef.current = null
       map.remove()
       mapRef.current = null
+      markerRef.current = null
+      circleRef.current = null
     }
   }, [lat, lon])
+
+  useEffect(() => {
+    if (!deviceLocation || !isValidDeviceLocation(deviceLocation)) return
+    if (applyDeviceRef.current) {
+      applyDeviceRef.current(deviceLocation)
+    }
+  }, [deviceLocation])
 
   return (
     <div style={{ position: 'relative' }}>

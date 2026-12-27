@@ -46,8 +46,9 @@ export default function LandingPage({ onButtonClick }) {
 
           <h1 className="landing-title">Soul Capture Experience</h1>
           <p className="landing-subtitle">
-            Discover your spiritual signature. Your data stays anonymous — only
-            coarse, approximate location is archived.
+            Discover your spiritual signature. Your data stays anonymous — approximate
+            IP location is archived by default; precise device location is optional and
+            requires your explicit consent.
           </p>
 
           <div className="badge-row">
