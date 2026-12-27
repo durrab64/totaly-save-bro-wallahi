@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import './LocationMap.css'
 
 // Fix default marker icon paths broken by Vite's asset bundling
 delete L.Icon.Default.prototype._getIconUrl
@@ -53,6 +54,8 @@ export default function LocationMap({ lat, lon }) {
     const map = L.map(containerRef.current, {
       center: [parsedLat, parsedLon],
       zoom: 2,
+      minZoom: 0,
+      maxZoom: 19,
       zoomControl: false,
       attributionControl: false,
       scrollWheelZoom: false,
@@ -70,15 +73,16 @@ export default function LocationMap({ lat, lon }) {
       }
     ).addTo(map)
 
-    mapRef.current = map
+    // Native Leaflet zoom control (top-right). Zooms one level per click,
+    // respects minZoom/maxZoom, disables buttons at the limits, and stops
+    // control clicks from triggering map interactions.
+    const zoomControl = L.control.zoom({ position: 'topright' }).addTo(map)
+    const zoomContainer = zoomControl.getContainer()
 
-    // Dramatic zoom-in sequence
-    setTimeout(() => {
-      map.flyTo([parsedLat, parsedLon], 6, { duration: 1.8, easeLinearity: 0.1 })
-    }, 400)
-
-    setTimeout(() => {
-      map.flyTo([parsedLat, parsedLon], 12, { duration: 2.2, easeLinearity: 0.15 })
+    let markerShown = false
+    const showMarker = () => {
+      if (markerShown) return
+      markerShown = true
       L.marker([parsedLat, parsedLon], { icon: HOLLOW_MASK_ICON })
         .addTo(map)
         .bindPopup(
@@ -87,9 +91,32 @@ export default function LocationMap({ lat, lon }) {
           { className: 'evil-popup' }
         )
         .openPopup()
-    }, 2600)
+    }
+
+    // Dramatic zoom-in sequence
+    const introZoomTimers = [
+      setTimeout(() => {
+        map.flyTo([parsedLat, parsedLon], 6, { duration: 1.8, easeLinearity: 0.1 })
+      }, 400),
+      setTimeout(() => {
+        map.flyTo([parsedLat, parsedLon], 12, { duration: 2.2, easeLinearity: 0.15 })
+      }, 2600),
+    ]
+    const markerTimer = setTimeout(showMarker, 2600)
+
+    // If the visitor zooms manually during the intro, let their input win.
+    const handleManualZoom = () => {
+      introZoomTimers.forEach(clearTimeout)
+      map.stop()
+    }
+    zoomContainer.addEventListener('click', handleManualZoom, true)
+
+    mapRef.current = map
 
     return () => {
+      introZoomTimers.forEach(clearTimeout)
+      clearTimeout(markerTimer)
+      zoomContainer.removeEventListener('click', handleManualZoom, true)
       map.remove()
       mapRef.current = null
     }
@@ -99,6 +126,7 @@ export default function LocationMap({ lat, lon }) {
     <div style={{ position: 'relative' }}>
       <div
         ref={containerRef}
+        className="tracking-reiatsu-map"
         style={{
           width: '100%',
           height: '320px',
